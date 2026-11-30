@@ -20,18 +20,22 @@
     button { margin-top: 16px; background: #262a31; color: #e8eaed; border: 1px solid #2a2e35;
       border-radius: 8px; padding: 8px 14px; cursor: pointer; }
     button:hover { background: #30353d; }
+    .grant { display: block; width: 100%; margin-top: 18px; background: #e5484d; border: none; color: #fff; font-size: 15px; font-weight: 600; padding: 12px; }
+    .grant:hover { background: #ff6b70; }
   </style>
 </head>
 <body>
   <div class="box">
-    <h1><span>▼</span> VidGrab — téléchargement du flux</h1>
+    <h1><span>▼</span> VidGrab : téléchargement</h1>
     <div id="name"></div>
     <div class="bar"><div id="fill"></div></div>
     <div id="status">Préparation…</div>
     <div id="detail"></div>
     <div class="warn" id="keep">Garde cet onglet ouvert jusqu'à la fin du téléchargement.</div>
+    <button id="grant" class="grant" hidden></button>
     <button id="cancel">Annuler</button>
   </div>
-  <script type="module" src="hls.js"></script>
+  <script src="vendor/mux.min.js"></script>
+  <script type="module" src="download.js"></script>
 </body>
 </html>

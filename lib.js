@@ -98,6 +98,104 @@ export function formatDuration(s) {
   return h ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
 }
 
+// ---------- Réglages ----------
+
+export const DEFAULT_SETTINGS = {
+  folder: 'VidGrab', askWhere: false, convertMp4: true,
+  useCustom: false, customName: ''   // dossier choisi dans l'explorateur
+};
+
+// ---------- Dossier choisi (handle File System Access stocké dans IndexedDB) ----------
+
+function idb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('vidgrab', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+
+export async function idbGet(key) {
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const r = db.transaction('kv').objectStore('kv').get(key);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+
+export async function idbSet(key, value) {
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const tx = db.transaction('kv', 'readwrite');
+    tx.objectStore('kv').put(value, key);
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
+}
+
+export async function getSettings() {
+  try {
+    return { ...DEFAULT_SETTINGS, ...(await chrome.storage.sync.get(DEFAULT_SETTINGS)) };
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+
+/** Nettoie un chemin de sous-dossier ("Vidéos/Cours") : pas de "..", pas de chemin absolu. */
+export function sanitizeFolder(f) {
+  return (f || '')
+    .replace(/\\/g, '/')
+    .split('/')
+    .map(p => p.trim())
+    .filter(p => p && p !== '.' && p !== '..')
+    .map(p => sanitizeName(p))
+    .join('/');
+}
+
+/** Chemin relatif au dossier Téléchargements, ex. "VidGrab/Ma vidéo [1080p].mp4" */
+export function buildPath(settings, name, ext) {
+  const folder = sanitizeFolder(settings.folder);
+  return (folder ? folder + '/' : '') + `${name}.${ext}`;
+}
+
+// ---------- Détection du vrai format (octets de début de fichier) ----------
+
+export function sniffFormat(b) {
+  const s = (from, len) => String.fromCharCode(...b.slice(from, from + len));
+  if (b.length >= 12 && s(4, 4) === 'ftyp') {
+    const brand = s(8, 4);
+    if (brand === 'qt  ') return 'mov';
+    if (brand.startsWith('3g')) return '3gp';
+    if (brand.startsWith('M4A')) return 'm4a';
+    return 'mp4';
+  }
+  if (b.length >= 8 && ['moov', 'mdat', 'free', 'wide', 'styp', 'moof'].includes(s(4, 4))) return 'mp4';
+  if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) {
+    return s(0, b.length).includes('webm') ? 'webm' : 'mkv';
+  }
+  if (s(0, 4) === 'OggS') return 'ogv';
+  if (s(0, 3) === 'FLV') return 'flv';
+  if (s(0, 4) === 'RIFF' && s(8, 4) === 'AVI ') return 'avi';
+  if (b[0] === 0x47 && (b.length < 189 || b[188] === 0x47)) return 'ts';
+  return null;
+}
+
+/** Nom tiré de l'URL, seulement s'il a l'air d'un vrai titre (pas "index", "master", un hash…). */
+export function nameFromUrl(url) {
+  let last = '';
+  try {
+    last = decodeURIComponent(new URL(url).pathname.split('/').filter(Boolean).pop() || '');
+  } catch { return ''; }
+  const base = last.replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[_+]+/g, ' ').trim();
+  if (base.length < 4) return '';
+  if (/^(index|master|playlist|video|media|stream|chunk|manifest|file|download|play|source|default|output)\d*$/i.test(base)) return '';
+  if (/^[a-f0-9-]{12,}$/i.test(base) || /^[A-Za-z0-9_-]{20,}$/.test(base) && !/[ -]/.test(base)) return '';
+  if (!/[a-zà-ÿ]{3}/i.test(base)) return '';
+  return base;
+}
+
 export function sanitizeName(s) {
   return (s || 'video')
     .replace(/[\\/:*?"<>|\u0000-\u001f~]/g, '_')
