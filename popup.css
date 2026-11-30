@@ -36,6 +36,38 @@ header {
 .saved { height: 14px; font-size: 11px; color: var(--ok); }
 #settingsBtn.active { border-color: var(--accent); color: var(--accent); }
 
+/* Téléchargements en cours */
+.jobs { padding: 8px 10px 10px; border-bottom: 1px solid var(--line); background: #15181c; }
+.jobs-head { display: flex; align-items: center; justify-content: space-between;
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin-bottom: 6px; }
+.link-btn { background: none; border: none; color: var(--accent2); cursor: pointer; font-size: 11px; padding: 0; }
+#jobList { display: flex; flex-direction: column; gap: 8px; max-height: 200px; overflow-y: auto; }
+.job { display: flex; flex-direction: column; gap: 4px; }
+.jtop { display: flex; align-items: center; gap: 6px; }
+.jname { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jactions { display: flex; gap: 4px; }
+.jbtn { background: #262a31; border: none; color: var(--text); border-radius: 4px; width: 22px; height: 20px;
+  cursor: pointer; font-size: 11px; padding: 0; }
+.jbtn:hover { background: #30353d; }
+.jbar { position: relative; height: 6px; background: #262a31; border-radius: 4px; overflow: hidden; }
+.jfill { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), #ff8a65); transition: width .3s; border-radius: 4px; }
+.jbar.done .jfill { background: var(--ok); }
+.jbar.error .jfill, .jbar.canceled .jfill { background: #555b64; }
+.jbar.indeterminate .jfill { width: 35% !important; position: absolute; animation: slide 1.2s ease-in-out infinite; }
+@keyframes slide { from { left: -35%; } to { left: 100%; } }
+.jinfo { font-size: 11px; color: var(--muted); }
+.jinfo.done { color: var(--ok); }
+.jinfo.error { color: var(--accent2); }
+
+/* Nom modifiable */
+.name-input {
+  width: 100%; background: transparent; border: 1px solid transparent; border-radius: 4px;
+  color: var(--text); font: inherit; font-weight: 600; padding: 2px 4px; margin-left: -4px;
+  text-overflow: ellipsis;
+}
+.name-input:hover { border-color: var(--line); }
+.name-input:focus { border-color: var(--accent); background: #0d0f12; outline: none; }
+
 .loading { padding: 16px; color: var(--muted); text-align: center; }
 main { padding: 8px; display: flex; flex-direction: column; gap: 8px; }
 

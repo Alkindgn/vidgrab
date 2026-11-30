@@ -149,6 +149,20 @@ export function sniffFormat(b) {
   return null;
 }
 
+/** Nom tiré de l'URL, seulement s'il a l'air d'un vrai titre (pas "index", "master", un hash…). */
+export function nameFromUrl(url) {
+  let last = '';
+  try {
+    last = decodeURIComponent(new URL(url).pathname.split('/').filter(Boolean).pop() || '');
+  } catch { return ''; }
+  const base = last.replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[_+]+/g, ' ').trim();
+  if (base.length < 4) return '';
+  if (/^(index|master|playlist|video|media|stream|chunk|manifest|file|download|play|source|default|output)\d*$/i.test(base)) return '';
+  if (/^[a-f0-9-]{12,}$/i.test(base) || /^[A-Za-z0-9_-]{20,}$/.test(base) && !/[ -]/.test(base)) return '';
+  if (!/[a-zà-ÿ]{3}/i.test(base)) return '';
+  return base;
+}
+
 export function sanitizeName(s) {
   return (s || 'video')
     .replace(/[\\/:*?"<>|\u0000-\u001f~]/g, '_')

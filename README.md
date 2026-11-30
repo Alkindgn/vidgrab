@@ -18,9 +18,24 @@ Extension de navigateur qui détecte les vidéos de la page ouverte et les affic
 3. Clique sur l'icône : la liste s'affiche, triée de la meilleure qualité à la plus basse.
 4. **⬇ Télécharger** :
    - fichier direct (MP4, WebM…) : téléchargement immédiat ;
-   - flux HLS (`.m3u8`) : un onglet s'ouvre avec une barre de progression, qui assemble les segments puis enregistre le fichier. Garde-le ouvert jusqu'à la fin.
+   - flux HLS (`.m3u8`) : un onglet de travail s'ouvre en arrière-plan, assemble les segments puis enregistre le fichier. Laisse-le ouvert jusqu'à la fin ; la progression s'affiche dans le popup.
 
 > Si la page était déjà ouverte avant l'installation, **recharge-la** : la détection réseau ne voit que ce qui se charge après.
+
+## Nom des fichiers
+
+Chaque vidéo reçoit un vrai titre, cherché dans cet ordre :
+1. les données structurées de la page (schema.org `VideoObject`) ;
+2. le titre placé à côté du lecteur (attribut, légende, titre du bloc) ;
+3. le titre de la vidéo s'il n'y en a qu'une sur la page ;
+4. le nom du fichier dans l'URL, s'il est lisible (pas `index`, `master`, un identifiant…) ;
+5. le titre de la page, sans le nom du site.
+
+**Le nom est modifiable** : clique dessus dans la liste, tape le nom voulu, puis Télécharger. La qualité est ajoutée automatiquement, par exemple `Mon tuto [1080p].mp4`.
+
+## Progression des téléchargements
+
+En haut du popup, la section **Téléchargements** affiche une barre de progression pour chaque vidéo en cours, avec le pourcentage, les Mo reçus et la vitesse. Les flux HLS y apparaissent aussi : leur onglet de travail s'ouvre en arrière-plan. Boutons : ✕ pour annuler, 📂 pour afficher le fichier une fois terminé, et « Effacer les terminés ».
 
 ## Réglages (⚙ dans le popup)
 
