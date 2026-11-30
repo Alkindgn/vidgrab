@@ -54,6 +54,26 @@ async function setupSettings() {
   $('folder').addEventListener('change', save);
   $('askWhere').addEventListener('change', save);
   $('convertMp4').addEventListener('change', save);
+
+  // Dossier choisi dans l'explorateur (la fenêtre de choix s'ouvre dans un onglet :
+  // un popup se ferme dès qu'une fenêtre système apparaît)
+  const openPicker = () => chrome.tabs.create({ url: chrome.runtime.getURL('picker.html') });
+  $('pickBtn').addEventListener('click', openPicker);
+  $('pickBtn2').addEventListener('click', openPicker);
+  $('resetFolder').addEventListener('click', () => chrome.storage.sync.set({ useCustom: false }));
+  const showFolder = st => {
+    $('customBox').hidden = !st.useCustom;
+    $('dlBox').hidden = st.useCustom;
+    $('pickBtn').hidden = st.useCustom;
+    $('askWhereRow').hidden = st.useCustom;
+    $('customName').textContent = st.customName || 'Dossier choisi';
+    $('settingsBtn').title = 'Réglages · enregistrement dans ' +
+      (st.useCustom ? `« ${st.customName} »` : 'Téléchargements' + (st.folder ? ' / ' + st.folder : ''));
+  };
+  showFolder(s);
+  chrome.storage.onChanged.addListener(async (_c, area) => {
+    if (area === 'sync') showFolder(await getSettings());
+  });
 }
 
 // ---------- Collecte ----------
@@ -448,8 +468,14 @@ async function download(it, btn) {
   const q = quality(it);
   const base = sanitizeName(bestName(it)) + (q ? ` [${q}]` : '');
   try {
-    if (it.kind === 'file') {
-      const settings = await getSettings();
+    const settings = await getSettings();
+    if (it.kind === 'file' && settings.useCustom) {
+      // Dossier choisi : écriture directe par la page de téléchargement (en arrière-plan)
+      const p = new URLSearchParams({ k: 'file', u: it.url, n: base, x: fileExt(it) });
+      await chrome.tabs.create({ url: chrome.runtime.getURL('download.html') + '?' + p, active: false });
+      btn.textContent = 'Lancé ✔';
+      setTimeout(refreshJobs, 300);
+    } else if (it.kind === 'file') {
       const ext = fileExt(it);
       const id = await chrome.downloads.download({
         url: it.url, filename: buildPath(settings, base, ext),
@@ -461,10 +487,10 @@ async function download(it, btn) {
       btn.textContent = 'Lancé ✔';
       refreshJobs();
     } else {
-      const p = new URLSearchParams({ u: it.url, n: base });
+      const p = new URLSearchParams({ k: 'hls', u: it.url, n: base });
       if (it.audioUrl) p.set('a', it.audioUrl);
       // Onglet ouvert en arrière-plan : la progression s'affiche ici, dans le popup
-      await chrome.tabs.create({ url: chrome.runtime.getURL('hls.html') + '?' + p, active: false });
+      await chrome.tabs.create({ url: chrome.runtime.getURL('download.html') + '?' + p, active: false });
       btn.textContent = 'Lancé ✔';
       setTimeout(refreshJobs, 300);
     }
@@ -539,7 +565,7 @@ async function refreshJobs() {
 function jobRow(key, j, speed) {
   const pct = j.percent != null ? Math.max(0, Math.min(100, j.percent)) : null;
   const stateTxt = {
-    done: 'Terminé ✔', error: j.label || 'Erreur', canceled: 'Annulé'
+    done: 'Terminé ✔' + (j.folder ? ` · dans « ${j.folder} »` : ''), error: j.label || 'Erreur', canceled: 'Annulé'
   }[j.state];
 
   const parts = [];

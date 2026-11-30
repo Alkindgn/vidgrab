@@ -41,11 +41,18 @@ En haut du popup, la section **Téléchargements** affiche une barre de progress
 
 | Réglage | Effet |
 |---|---|
-| **Dossier d'enregistrement** | Sous-dossier de *Téléchargements* (défaut : `VidGrab`). Sous-dossiers possibles : `Vidéos/Cours`. Vide = directement dans Téléchargements. |
-| **Choisir l'emplacement à chaque téléchargement** | Ouvre « Enregistrer sous » : tu peux mettre la vidéo **n'importe où** sur le PC. |
+| **📁 Choisir un autre dossier sur le PC…** | Ouvre l'explorateur de fichiers : choisis **n'importe quel dossier ou disque** (ex. `D:\Vidéos`). Toutes les vidéos y sont enregistrées directement. ✕ pour revenir à Téléchargements. |
+| **Dossier dans Téléchargements** | Utilisé si aucun dossier n'est choisi : sous-dossier de *Téléchargements* (défaut `VidGrab`, sous-dossiers possibles : `Vidéos/Cours`). |
+| **Choisir l'emplacement à chaque téléchargement** | Mode Téléchargements uniquement : ouvre « Enregistrer sous » à chaque fois. |
 | **Convertir les flux HLS en MP4** | Activé par défaut. Désactivé = fichier `.ts` brut. |
 
-> Chrome n'autorise une extension à écrire seule que dans le dossier Téléchargements (sécurité du navigateur). Pour un autre disque ou un dossier hors Téléchargements, coche « Choisir l'emplacement », ou change le dossier de téléchargement par défaut dans `chrome://settings/downloads`.
+### Dossier choisi : bon à savoir
+- Le choix se fait dans un petit onglet, car le popup se ferme dès qu'une fenêtre système s'ouvre.
+- Après un redémarrage du navigateur, Chrome peut redemander l'autorisation : l'onglet VidGrab s'affiche avec un bouton **Autoriser**. Dans la fenêtre de Chrome, choisis « Autoriser à chaque visite » pour ne plus avoir la question.
+- Les fichiers sont écrits au fil de l'eau : une grosse vidéo ne remplit pas la mémoire.
+- Si un fichier du même nom existe, `(1)`, `(2)`… est ajouté. Rien n'est écrasé.
+- Chrome refuse certains dossiers système (racine `C:\`, `Windows`, `Program Files`). Prends un sous-dossier.
+- Brave désactive cette fonction par défaut : active `brave://flags/#file-system-access-api`.
 
 ## Comment ça détecte
 
@@ -91,7 +98,8 @@ Ne télécharge que des contenus que tu as le droit de conserver, et respecte le
 manifest.json   Déclaration de l'extension (Manifest V3)
 background.js   Écoute réseau par onglet + badge
 popup.html/css/js  Interface : liste, analyse, téléchargement
-hls.html / hls.js  Téléchargeur HLS avec progression
+download.html/js  Téléchargeur (HLS + écriture dans le dossier choisi)
+picker.html/js  Choix du dossier d'enregistrement
 lib.js          Parsing m3u8, détection du format, réglages, formatage
 vendor/         mux.js 7.1.1 (Apache-2.0) : conversion TS -> MP4
 icons/          Icônes

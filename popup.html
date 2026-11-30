@@ -14,13 +14,21 @@
   </header>
 
   <section id="settings" class="settings" hidden>
-    <label class="field">
+    <div class="field">
       <span>Dossier d'enregistrement</span>
-      <div class="path"><span class="root">Téléchargements /</span>
-        <input id="folder" type="text" placeholder="(directement dans Téléchargements)" spellcheck="false"></div>
-      <small>Sous-dossiers possibles, ex. <code>Vidéos/Cours</code>. Il est créé automatiquement.</small>
-    </label>
-    <label class="check"><input id="askWhere" type="checkbox">
+      <div id="customBox" class="custom" hidden>
+        <span class="cname">📁 <strong id="customName"></strong></span>
+        <button id="pickBtn2" class="small-btn">Changer…</button>
+        <button id="resetFolder" class="small-btn ghost" title="Revenir au dossier Téléchargements">✕</button>
+      </div>
+      <div id="dlBox">
+        <div class="path"><span class="root">Téléchargements /</span>
+          <input id="folder" type="text" placeholder="(directement dans Téléchargements)" spellcheck="false"></div>
+        <small>Sous-dossiers possibles, ex. <code>Vidéos/Cours</code>.</small>
+      </div>
+      <button id="pickBtn" class="pick-btn">📁 Choisir un autre dossier sur le PC…</button>
+    </div>
+    <label class="check" id="askWhereRow"><input id="askWhere" type="checkbox">
       <span>Choisir l'emplacement à chaque téléchargement<br><small>Ouvre la fenêtre « Enregistrer sous » : n'importe quel dossier du PC.</small></span></label>
     <label class="check"><input id="convertMp4" type="checkbox">
       <span>Convertir les flux HLS en MP4<br><small>Sinon, fichier .ts brut (lisible avec VLC).</small></span></label>

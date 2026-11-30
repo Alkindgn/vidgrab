@@ -100,7 +100,40 @@ export function formatDuration(s) {
 
 // ---------- Réglages ----------
 
-export const DEFAULT_SETTINGS = { folder: 'VidGrab', askWhere: false, convertMp4: true };
+export const DEFAULT_SETTINGS = {
+  folder: 'VidGrab', askWhere: false, convertMp4: true,
+  useCustom: false, customName: ''   // dossier choisi dans l'explorateur
+};
+
+// ---------- Dossier choisi (handle File System Access stocké dans IndexedDB) ----------
+
+function idb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('vidgrab', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+
+export async function idbGet(key) {
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const r = db.transaction('kv').objectStore('kv').get(key);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+
+export async function idbSet(key, value) {
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const tx = db.transaction('kv', 'readwrite');
+    tx.objectStore('kv').put(value, key);
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
+}
 
 export async function getSettings() {
   try {
