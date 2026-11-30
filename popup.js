@@ -1,9 +1,41 @@
-import { classify, parseM3U8, formatBytes, formatDuration, sanitizeName } from './lib.js';
+import {
+  classify, parseM3U8, formatBytes, formatDuration, sanitizeName,
+  getSettings, buildPath, sniffFormat
+} from './lib.js';
 
 const $ = id => document.getElementById(id);
 const state = { tab: null, title: 'video', items: new Map(), blobSeen: false, loading: true, raf: 0 };
 
 $('refresh').addEventListener('click', collect);
+setupSettings();
+
+// ---------- Réglages ----------
+
+async function setupSettings() {
+  const s = await getSettings();
+  $('folder').value = s.folder;
+  $('askWhere').checked = s.askWhere;
+  $('convertMp4').checked = s.convertMp4;
+  $('settingsBtn').addEventListener('click', () => {
+    const open = $('settings').hidden;
+    $('settings').hidden = !open;
+    $('settingsBtn').classList.toggle('active', open);
+  });
+  let t;
+  const save = async () => {
+    await chrome.storage.sync.set({
+      folder: $('folder').value.trim(),
+      askWhere: $('askWhere').checked,
+      convertMp4: $('convertMp4').checked
+    });
+    $('saved').textContent = 'Enregistré ✔';
+    clearTimeout(t);
+    t = setTimeout(() => { $('saved').textContent = ''; }, 1500);
+  };
+  $('folder').addEventListener('change', save);
+  $('askWhere').addEventListener('change', save);
+  $('convertMp4').addEventListener('change', save);
+}
 for (const id of ['reload', 'reload2']) {
   $(id).addEventListener('click', async e => {
     e.preventDefault();
@@ -111,7 +143,8 @@ async function enrich(item) {
     if (!item.duration || !item.height) {
       jobs.push(limit(() => probe(item.url)).then(m => { if (m) upsert(item.url, m); }));
     }
-    if (!item.size) jobs.push(remoteSize(item.url).then(size => upsert(item.url, { size })));
+    // Lit les premiers octets : vrai format du fichier (+ taille au passage)
+    jobs.push(sniff(item.url).then(r => upsert(item.url, { ext: r.ext, size: item.size || r.size })));
     await Promise.all(jobs);
     upsert(item.url, { status: 'ok' });
   } catch (e) {
@@ -169,20 +202,27 @@ function probe(url) {
   });
 }
 
-async function remoteSize(url) {
+async function sniff(url) {
+  const out = { ext: null, size: null };
   try {
-    const r = await fetch(url, { method: 'HEAD', credentials: 'include' });
-    const l = Number(r.headers.get('content-length'));
-    if (r.ok && l > 0) return l;
-  } catch {}
-  try {
-    const ac = new AbortController();
-    const r = await fetch(url, { headers: { Range: 'bytes=0-0' }, credentials: 'include', signal: ac.signal });
+    const r = await fetch(url, { headers: { Range: 'bytes=0-511' }, credentials: 'include' });
     const m = (r.headers.get('content-range') || '').match(/\/(\d+)/);
-    ac.abort();
-    if (m) return Number(m[1]);
+    if (m) out.size = Number(m[1]);
+    else if (r.status === 200 && r.headers.get('content-length')) out.size = Number(r.headers.get('content-length'));
+    // Lecture d'un seul morceau, puis on coupe (au cas où le serveur ignore le Range)
+    const reader = r.body.getReader();
+    let buf = new Uint8Array(0);
+    while (buf.length < 512) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const nb = new Uint8Array(buf.length + value.length);
+      nb.set(buf); nb.set(value, buf.length);
+      buf = nb;
+    }
+    reader.cancel().catch(() => {});
+    out.ext = sniffFormat(buf.slice(0, 512));
   } catch {}
-  return null;
+  return out;
 }
 
 async function fetchText(url) {
@@ -218,6 +258,7 @@ function quality(it) {
 }
 
 function fileExt(it) {
+  if (it.ext) return it.ext; // format réel détecté dans le fichier
   try {
     const m = new URL(it.url).pathname.match(/\.([a-z0-9]{2,4})$/i);
     if (m && /^(mp4|webm|m4v|mov|mkv|ogv|avi|flv|3gp)$/i.test(m[1])) return m[1].toLowerCase();
@@ -318,7 +359,11 @@ async function download(it, btn) {
   const base = sanitizeName(state.title) + (q ? ` [${q}]` : '');
   try {
     if (it.kind === 'file') {
-      await chrome.downloads.download({ url: it.url, filename: `${base}.${fileExt(it)}`, conflictAction: 'uniquify' });
+      const settings = await getSettings();
+      await chrome.downloads.download({
+        url: it.url, filename: buildPath(settings, base, fileExt(it)),
+        saveAs: settings.askWhere, conflictAction: 'uniquify'
+      });
       btn.textContent = 'Lancé ✔';
     } else {
       const p = new URLSearchParams({ u: it.url, n: base });

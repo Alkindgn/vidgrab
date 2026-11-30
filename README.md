@@ -22,31 +22,42 @@ Extension de navigateur qui détecte les vidéos de la page ouverte et les affic
 
 > Si la page était déjà ouverte avant l'installation, **recharge-la** : la détection réseau ne voit que ce qui se charge après.
 
+## Réglages (⚙ dans le popup)
+
+| Réglage | Effet |
+|---|---|
+| **Dossier d'enregistrement** | Sous-dossier de *Téléchargements* (défaut : `VidGrab`). Sous-dossiers possibles : `Vidéos/Cours`. Vide = directement dans Téléchargements. |
+| **Choisir l'emplacement à chaque téléchargement** | Ouvre « Enregistrer sous » : tu peux mettre la vidéo **n'importe où** sur le PC. |
+| **Convertir les flux HLS en MP4** | Activé par défaut. Désactivé = fichier `.ts` brut. |
+
+> Chrome n'autorise une extension à écrire seule que dans le dossier Téléchargements (sécurité du navigateur). Pour un autre disque ou un dossier hors Téléchargements, coche « Choisir l'emplacement », ou change le dossier de téléchargement par défaut dans `chrome://settings/downloads`.
+
 ## Comment ça détecte
 
 - **Balises `<video>`** de la page et des iframes (durée et résolution lues directement).
 - **Trafic réseau** de l'onglet : réponses `video/*`, playlists HLS `.m3u8`, manifestes DASH `.mpd`.
 - **Balises `og:video`**.
 - Pour les fichiers sans métadonnées, l'extension lit l'en-tête de la vidéo (durée et résolution) et demande la taille au serveur.
+- **Format réel** : l'extension lit les premiers octets du fichier (signature) pour savoir si c'est vraiment du MP4, WebM, MKV, MOV, FLV, AVI, OGV ou TS. L'extension enregistrée est donc la bonne, même si l'URL ne dit rien (`/stream?id=123`) ou ment.
 - Pour le HLS, elle lit la playlist maître : chaque qualité disponible apparaît comme une ligne séparée.
 
 ## Fichiers obtenus
 
 | Source | Fichier |
 |---|---|
-| MP4 / WebM direct | `.mp4` / `.webm`, lisible partout |
-| HLS classique | `.ts`, lisible avec VLC, mpv ou PotPlayer |
+| Fichier direct | Extension détectée dans le fichier : `.mp4`, `.webm`, `.mkv`, `.mov`… |
+| HLS classique (segments `.ts`) | **`.mp4`** : converti dans le navigateur sans réencodage, donc sans perte de qualité (`.ts` si la conversion est désactivée ou échoue) |
 | HLS fMP4 | `.mp4` |
-| HLS avec audio séparé | 2 fichiers : vidéo + `(audio)` |
+| HLS avec audio séparé | 2 fichiers : vidéo `.mp4` + `(audio).m4a` |
 
 Commandes ffmpeg utiles :
 
 ```bash
-# .ts -> .mp4 (sans réencodage, instantané)
-ffmpeg -i "video.ts" -c copy "video.mp4"
+# fusionner vidéo + audio séparés en un seul fichier
+ffmpeg -i "video.mp4" -i "video (audio).m4a" -map 0:v -map 1:a -c copy "video complète.mp4"
 
-# fusionner vidéo + audio séparés
-ffmpeg -i "video.ts" -i "video (audio).ts" -map 0:v -map 1:a -c copy "video.mp4"
+# .ts -> .mp4 (si tu as désactivé la conversion)
+ffmpeg -i "video.ts" -c copy "video.mp4"
 ```
 
 ## Limites
@@ -66,6 +77,7 @@ manifest.json   Déclaration de l'extension (Manifest V3)
 background.js   Écoute réseau par onglet + badge
 popup.html/css/js  Interface : liste, analyse, téléchargement
 hls.html / hls.js  Téléchargeur HLS avec progression
-lib.js          Parsing m3u8, détection du type, formatage
+lib.js          Parsing m3u8, détection du format, réglages, formatage
+vendor/         mux.js 7.1.1 (Apache-2.0) : conversion TS -> MP4
 icons/          Icônes
 ```

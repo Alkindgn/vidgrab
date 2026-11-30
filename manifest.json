@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "VidGrab — Téléchargeur de vidéos",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Liste les vidéos de la page (durée, qualité, taille) et permet de les télécharger.",
   "permissions": ["webRequest", "downloads", "scripting", "activeTab", "tabs", "storage"],
   "host_permissions": ["<all_urls>"],

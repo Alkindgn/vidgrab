@@ -98,6 +98,57 @@ export function formatDuration(s) {
   return h ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
 }
 
+// ---------- Réglages ----------
+
+export const DEFAULT_SETTINGS = { folder: 'VidGrab', askWhere: false, convertMp4: true };
+
+export async function getSettings() {
+  try {
+    return { ...DEFAULT_SETTINGS, ...(await chrome.storage.sync.get(DEFAULT_SETTINGS)) };
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+
+/** Nettoie un chemin de sous-dossier ("Vidéos/Cours") : pas de "..", pas de chemin absolu. */
+export function sanitizeFolder(f) {
+  return (f || '')
+    .replace(/\\/g, '/')
+    .split('/')
+    .map(p => p.trim())
+    .filter(p => p && p !== '.' && p !== '..')
+    .map(p => sanitizeName(p))
+    .join('/');
+}
+
+/** Chemin relatif au dossier Téléchargements, ex. "VidGrab/Ma vidéo [1080p].mp4" */
+export function buildPath(settings, name, ext) {
+  const folder = sanitizeFolder(settings.folder);
+  return (folder ? folder + '/' : '') + `${name}.${ext}`;
+}
+
+// ---------- Détection du vrai format (octets de début de fichier) ----------
+
+export function sniffFormat(b) {
+  const s = (from, len) => String.fromCharCode(...b.slice(from, from + len));
+  if (b.length >= 12 && s(4, 4) === 'ftyp') {
+    const brand = s(8, 4);
+    if (brand === 'qt  ') return 'mov';
+    if (brand.startsWith('3g')) return '3gp';
+    if (brand.startsWith('M4A')) return 'm4a';
+    return 'mp4';
+  }
+  if (b.length >= 8 && ['moov', 'mdat', 'free', 'wide', 'styp', 'moof'].includes(s(4, 4))) return 'mp4';
+  if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) {
+    return s(0, b.length).includes('webm') ? 'webm' : 'mkv';
+  }
+  if (s(0, 4) === 'OggS') return 'ogv';
+  if (s(0, 3) === 'FLV') return 'flv';
+  if (s(0, 4) === 'RIFF' && s(8, 4) === 'AVI ') return 'avi';
+  if (b[0] === 0x47 && (b.length < 189 || b[188] === 0x47)) return 'ts';
+  return null;
+}
+
 export function sanitizeName(s) {
   return (s || 'video')
     .replace(/[\\/:*?"<>|\u0000-\u001f~]/g, '_')

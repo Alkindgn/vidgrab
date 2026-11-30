@@ -1,5 +1,5 @@
 // Télécharge un flux HLS non chiffré : récupère tous les segments et les assemble en un fichier.
-import { parseM3U8, formatBytes } from './lib.js';
+import { parseM3U8, formatBytes, getSettings, buildPath } from './lib.js';
 
 const p = new URLSearchParams(location.search);
 const videoUrl = p.get('u');
@@ -17,8 +17,11 @@ window.addEventListener('beforeunload', e => { if (busy) { e.preventDefault(); e
 
 main();
 
+let settings;
+
 async function main() {
   try {
+    settings = await getSettings();
     const tasks = [{ url: videoUrl, label: 'Vidéo', suffix: '', audio: false }];
     if (audioUrl) tasks.push({ url: audioUrl, label: 'Audio', suffix: ' (audio)', audio: true });
     for (const t of tasks) await grab(t);
@@ -68,16 +71,52 @@ async function grab(t) {
     update();
   }), 6);
 
-  const ext = extFor(pl, t.audio);
-  const mime = pl.map ? (t.audio ? 'audio/mp4' : 'video/mp4') : (ext === 'aac' ? 'audio/aac' : 'video/mp2t');
-  const blobUrl = URL.createObjectURL(new Blob(parts, { type: mime }));
+  let ext = extFor(pl, t.audio);
+  let data = parts;
+  let mime = pl.map ? (t.audio ? 'audio/mp4' : 'video/mp4') : (ext === 'aac' ? 'audio/aac' : 'video/mp2t');
+
+  // Segments MPEG-TS -> vrai fichier MP4 (H.264/AAC), sans réencodage
+  if (ext === 'ts' && settings.convertMp4) {
+    setStatus(`${t.label} : conversion en ${t.audio ? 'M4A' : 'MP4'}…`);
+    await new Promise(r => setTimeout(r, 30)); // laisse l'interface se rafraîchir
+    try {
+      data = transmux(parts);
+      ext = t.audio ? 'm4a' : 'mp4';
+      mime = t.audio ? 'audio/mp4' : 'video/mp4';
+    } catch (e) {
+      console.warn('Conversion MP4 impossible, enregistrement en .ts', e);
+      $('detail').textContent += ' · conversion MP4 impossible, fichier gardé en .ts';
+    }
+  }
+
+  const blobUrl = URL.createObjectURL(new Blob(data, { type: mime }));
   setStatus(`${t.label} : enregistrement du fichier…`);
   const id = await chrome.downloads.download({
-    url: blobUrl, filename: `${base}${t.suffix}.${ext}`, conflictAction: 'uniquify'
+    url: blobUrl, filename: buildPath(settings, base + t.suffix, ext),
+    saveAs: settings.askWhere, conflictAction: 'uniquify'
   });
   const result = await waitDownload(id);
   URL.revokeObjectURL(blobUrl);
   if (result !== 'complete') throw new Error("l'enregistrement du fichier a été interrompu");
+}
+
+/** Remuxe des segments MPEG-TS en un MP4 fragmenté avec mux.js (aucune perte de qualité). */
+function transmux(parts) {
+  const Transmuxer = window.muxjs?.mp4?.Transmuxer;
+  if (!Transmuxer) throw new Error('mux.js non chargé');
+  const tm = new Transmuxer();
+  let init = null;
+  const out = [];
+  tm.on('data', seg => {
+    if (!init) init = seg.initSegment;
+    out.push(seg.data);
+  });
+  for (const p of parts) {
+    tm.push(new Uint8Array(p));
+    tm.flush();
+  }
+  if (!init || !out.length) throw new Error('aucune piste convertible');
+  return [init, ...out];
 }
 
 function extFor(pl, audio) {

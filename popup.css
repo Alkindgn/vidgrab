@@ -20,6 +20,22 @@ header {
 }
 .icon-btn:hover { border-color: var(--muted); }
 
+.settings {
+  padding: 12px; background: #15181c; border-bottom: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.settings small { color: var(--muted); font-size: 11px; }
+.settings code { background: #262a31; padding: 0 4px; border-radius: 3px; }
+.field { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.path { display: flex; align-items: center; background: #0d0f12; border: 1px solid var(--line); border-radius: 6px; }
+.path:focus-within { border-color: var(--accent); }
+.root { padding: 0 6px 0 8px; color: var(--muted); font-weight: 400; white-space: nowrap; font-size: 12px; }
+.path input { flex: 1; min-width: 0; background: none; border: none; color: var(--text); padding: 7px 8px 7px 0; outline: none; font-size: 13px; }
+.check { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.check input { margin-top: 2px; accent-color: var(--accent); }
+.saved { height: 14px; font-size: 11px; color: var(--ok); }
+#settingsBtn.active { border-color: var(--accent); color: var(--accent); }
+
 .loading { padding: 16px; color: var(--muted); text-align: center; }
 main { padding: 8px; display: flex; flex-direction: column; gap: 8px; }
 
