@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>VidGrab</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="logo">▼</span> VidGrab</div>
+    <span id="count" class="count"></span>
+    <button id="refresh" class="icon-btn" title="Actualiser">⟳</button>
+  </header>
+
+  <div id="loading" class="loading">Analyse de la page…</div>
+  <main id="list"></main>
+
+  <div id="empty" class="empty" hidden>
+    <p><strong>Aucune vidéo détectée.</strong></p>
+    <p>Lance la lecture de la vidéo, puis clique sur ⟳. Si la page était déjà ouverte avant l'installation de l'extension, recharge-la.</p>
+    <button id="reload" class="primary">Recharger la page</button>
+  </div>
+
+  <div id="blobHint" class="hint" hidden>
+    Le lecteur de cette page utilise un flux segmenté. Si rien n'apparaît ci-dessus,
+    <a href="#" id="reload2">recharge la page</a> puis relance la vidéo.
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
